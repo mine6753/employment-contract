@@ -18,7 +18,8 @@ const freesentation = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "employment-contract",
+  title: "무료 근로계약서",
+  description: "5인 미만 사업장을 위한 무료 근로계약서 작성 서비스. 회원가입 없이 만들 수 있어요.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
