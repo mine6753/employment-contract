@@ -1,14 +1,20 @@
+import Link from "next/link";
+
 /** 메인 화면 (기획서 4-1). 색은 styles/theme.css 토큰만 써요. */
 
 const STEPS = [
-  { title: "사업장 정보", body: "상호, 대표자, 주소, 상시근로자 수를 적어요." },
+  {
+    title: "사업장 정보",
+    body: "상호, 대표자, 주소, 연락처를 적어요. 저장하면 다음에도 쓸 수 있어요.",
+  },
   { title: "근로자 정보", body: "이름, 직무, 근무 장소, 입사일을 적어요." },
   { title: "근로조건과 특약", body: "근무시간과 임금을 정하고, 필요한 조항만 체크해요." },
   { title: "확인하고 전달", body: "완성된 계약서를 보고 PDF로 저장하거나 인쇄해요." },
 ];
 
 const PREPARE = [
-  "사업장 이름, 대표자 이름, 주소",
+  "사업장 이름, 대표자 이름, 주소, 연락처",
+  "사업자등록번호",
   "근로자 이름과 맡을 업무",
   "근무 요일, 출퇴근 시간, 쉬는 시간",
   "임금 금액, 지급일, 지급 방법",
@@ -23,25 +29,6 @@ const SAMPLE = [
   ["휴게시간", "12:00 – 12:30"],
   ["임금", "시급제, 매월 10일 지급"],
 ];
-
-/** 작성 화면(/business/create)은 다음 단계에서 만들어요. 그때 이 버튼을 링크로 바꿔요. */
-function StartButton() {
-  return (
-    <div>
-      <button
-        type="button"
-        disabled
-        aria-describedby="start-note"
-        className="h-14 w-full rounded-lg bg-foreground px-8 text-body font-semibold text-background sm:w-auto"
-      >
-        무료로 작성 시작하기
-      </button>
-      <p id="start-note" className="mt-3 text-caption text-foreground/70">
-        작성 화면은 준비 중이에요.
-      </p>
-    </div>
-  );
-}
 
 function SampleContract() {
   return (
@@ -92,7 +79,12 @@ export default function Page() {
               직원 5인 미만 사업장을 위한 무료 서비스예요. 회원가입 없이 정보를 적고 필요한 조건을
               고르면 계약서를 만들어 드려요.
             </p>
-            <StartButton />
+            <Link
+              href="/business/create"
+              className="flex h-14 items-center justify-center rounded-lg bg-foreground px-8 font-semibold text-background outline-offset-2 hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-foreground sm:inline-flex"
+            >
+              무료로 작성 시작하기
+            </Link>
           </div>
           <SampleContract />
         </section>

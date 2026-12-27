@@ -41,3 +41,8 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* 달력 아이콘, 선택 목록 같은 브라우저 기본 부품도 라이트·다크를 따라가요 */
+html {
+  color-scheme: light dark;
+}
