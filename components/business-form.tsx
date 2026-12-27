@@ -1,7 +1,14 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import {
+  Field,
+  FormActions,
+  SECONDARY,
+  controlProps,
+  focusFirstError,
+} from "@/components/form-field";
 import {
   EMPTY_BUSINESS,
   EMPTY_STATE,
@@ -16,65 +23,26 @@ import {
   type BusinessField,
 } from "@/lib/business";
 
-const CONTROL =
-  "h-12 w-full rounded-lg border bg-background px-3 text-body outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground";
-const SECONDARY =
-  "h-12 shrink-0 rounded-lg border border-foreground/50 px-5 font-medium hover:bg-foreground/5";
-
-function Field(props: {
-  id: BusinessField;
-  label: string;
-  need: "필수";
-  error?: string;
-  hint?: ReactNode;
-  children: ReactNode;
-}) {
-  const { id, label, need, error, hint, children } = props;
-  return (
-    <div>
-      <label htmlFor={id} className="mb-2 flex items-baseline gap-2 font-semibold">
-        {label}
-        <span className="text-caption font-normal text-foreground/70">{need}</span>
-      </label>
-      {children}
-      {error && (
-        <p id={`${id}-error`} className="mt-2 flex gap-1.5 font-medium">
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-status-error" />
-          {error}
-        </p>
-      )}
-      {hint && (
-        <div id={`${id}-hint`} className="mt-2 text-caption text-foreground/70">
-          {hint}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function BusinessForm() {
+  const router = useRouter();
   const { value, profile } = useSyncExternalStore(
     subscribeBusiness,
     getBusinessState,
     () => EMPTY_STATE,
   );
   const [errors, setErrors] = useState<Partial<Record<BusinessField, string>>>({});
-  const [done, setDone] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
 
   function change(id: BusinessField, next: string) {
     changeBusiness(id, next);
     setErrors((prev) => ({ ...prev, [id]: undefined }));
-    setDone(false);
     setProfileMessage("");
   }
 
-  /** 오류를 보여주고 첫 번째 오류 칸으로 이동해요. 오류가 없으면 true */
+  /** 오류가 있으면 보여주고 첫 번째 오류 칸으로 이동해요. 없으면 true */
   function report(found: typeof errors) {
     setErrors(found);
-    const first = (Object.keys(EMPTY_BUSINESS) as BusinessField[]).find((id) => found[id]);
-    if (first) document.getElementById(first)?.focus();
-    return !first;
+    return !focusFirstError(Object.keys(EMPTY_BUSINESS), found);
   }
 
   function save() {
@@ -101,20 +69,11 @@ export function BusinessForm() {
     if (!window.confirm(question)) return;
     resetBusiness();
     setErrors({});
-    setDone(false);
     setProfileMessage("");
   }
 
-  const control = (id: BusinessField, hasHint = false) => ({
-    id,
-    name: id,
-    value: value[id],
-    onChange: (e: { target: { value: string } }) => change(id, e.target.value),
-    "aria-invalid": Boolean(errors[id]),
-    "aria-describedby":
-      [errors[id] && `${id}-error`, hasHint && `${id}-hint`].filter(Boolean).join(" ") || undefined,
-    className: `${CONTROL} ${errors[id] ? "border-status-error" : "border-foreground/50"}`,
-  });
+  const control = (id: BusinessField, hasHint = false) =>
+    controlProps({ id, value: value[id], error: errors[id], hasHint, onChange: change });
 
   return (
     <form
@@ -124,7 +83,7 @@ export function BusinessForm() {
       onSubmit={(e) => {
         e.preventDefault();
         setProfileMessage("");
-        setDone(report(validateBusiness(getBusinessState().value)));
+        if (report(validateBusiness(getBusinessState().value))) router.push("/employees/new");
       }}
     >
       <section
@@ -143,12 +102,6 @@ export function BusinessForm() {
         <Field id="owner" label="대표자명" need="필수" error={errors.owner}>
           <input type="text" aria-required {...control("owner")} />
         </Field>
-        <Field id="address" label="사업장 주소" need="필수" error={errors.address}>
-          <input type="text" aria-required {...control("address")} />
-        </Field>
-        <Field id="phone" label="사업장 연락처" need="필수" error={errors.phone}>
-          <input type="tel" aria-required placeholder="02-123-4567" {...control("phone")} />
-        </Field>
         <Field
           id="registrationNumber"
           label="사업자등록번호"
@@ -162,6 +115,35 @@ export function BusinessForm() {
             placeholder="123-45-67891"
             {...control("registrationNumber")}
           />
+        </Field>
+        <Field id="address" label="사업장 주소" need="필수" error={errors.address}>
+          <input type="text" aria-required {...control("address")} />
+        </Field>
+        <Field
+          id="workplace"
+          label="근무 장소"
+          need="필수"
+          error={errors.workplace}
+          hint="직원이 일하는 매장을 적어 주세요. 예: 이디야커피 ○○점"
+        >
+          <input
+            type="text"
+            aria-required
+            placeholder="이디야커피 ○○점"
+            {...control("workplace", true)}
+          />
+          {value.address.trim() && value.workplace !== value.address && (
+            <button
+              type="button"
+              className={`${SECONDARY} mt-3`}
+              onClick={() => change("workplace", value.address)}
+            >
+              사업장 주소와 같음
+            </button>
+          )}
+        </Field>
+        <Field id="phone" label="사업장 연락처" need="필수" error={errors.phone}>
+          <input type="tel" aria-required placeholder="02-123-4567" {...control("phone")} />
         </Field>
         <div className="flex flex-wrap gap-3">
           <button type="button" className={SECONDARY} onClick={save}>
@@ -197,22 +179,7 @@ export function BusinessForm() {
         </div>
       </Field>
 
-      <div className="border-t border-foreground/10 pt-8">
-        <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-between">
-          <button
-            type="submit"
-            className="h-14 rounded-lg bg-foreground px-10 font-semibold text-background outline-offset-2 hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-foreground"
-          >
-            다음
-          </button>
-          <button type="button" className={`${SECONDARY} sm:h-14`} onClick={clear}>
-            입력 내용 지우기
-          </button>
-        </div>
-        <p role="status" className="mt-4 font-medium">
-          {done && "사업장 정보를 모두 확인했어요. 근로자 정보 화면은 준비 중이에요."}
-        </p>
-      </div>
+      <FormActions onClear={clear} />
     </form>
   );
 }

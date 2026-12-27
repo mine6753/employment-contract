@@ -5,17 +5,17 @@ import Link from "next/link";
 const STEPS = [
   {
     title: "사업장 정보",
-    body: "상호, 대표자, 주소, 연락처를 적어요. 저장하면 다음에도 쓸 수 있어요.",
+    body: "상호, 대표자, 주소, 근무 장소를 적어요. 저장하면 다음에도 쓸 수 있어요.",
   },
-  { title: "근로자 정보", body: "이름, 직무, 근무 장소, 입사일을 적어요." },
+  { title: "근로자 정보", body: "직무를 고르고 이름, 주민등록번호, 주소를 적어요." },
   { title: "근로조건과 특약", body: "근무시간과 임금을 정하고, 필요한 조항만 체크해요." },
   { title: "확인하고 전달", body: "완성된 계약서를 보고 PDF로 저장하거나 인쇄해요." },
 ];
 
 const PREPARE = [
-  "사업장 이름, 대표자 이름, 주소, 연락처",
+  "사업장 이름, 대표자 이름, 주소, 근무 장소, 연락처",
   "사업자등록번호",
-  "근로자 이름과 맡을 업무",
+  "근로자 이름, 주민등록번호, 주소, 연락처",
   "근무 요일, 출퇴근 시간, 쉬는 시간",
   "임금 금액, 지급일, 지급 방법",
 ];
@@ -112,7 +112,7 @@ export default function Page() {
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <p className="mt-4 text-foreground/80">주민등록번호는 묻지 않아요.</p>
+            <p className="mt-4 text-foreground/80">주민등록번호는 어디에도 저장하지 않아요.</p>
           </div>
           <div>
             <h2 className="text-heading font-semibold">누가 쓸 수 있나요?</h2>
