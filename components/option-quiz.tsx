@@ -209,8 +209,12 @@ function QuestionView(props: {
               >
                 <span className="flex-1">
                   <span className="block font-semibold">{answer.label}</span>
-                  {!answer.text && (
-                    <span className="mt-0.5 block text-caption">계약서에 넣지 않아요</span>
+                  {answer.note && (
+                    <span
+                      className={`mt-1 block ${on ? "text-background/90" : "text-foreground/80"}`}
+                    >
+                      {answer.note}
+                    </span>
                   )}
                 </span>
                 {on && <CheckIcon aria-hidden className="size-5 shrink-0" />}
