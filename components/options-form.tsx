@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronDown, Plus, TriangleAlert, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import {
   Check,
@@ -79,10 +80,12 @@ function ClauseCard(props: {
   clause: CustomClause;
   index: number;
   count: number;
+  /** 계약서에서 고른 특약 다음에 이어지는 번호 */
+  number: number;
   errors: OptionErrors;
   onChange: (id: string) => void;
 }) {
-  const { clause, index, count, errors, onChange } = props;
+  const { clause, index, count, number, errors, onChange } = props;
   const { id, title, body } = clause;
   const name = `특약 ${index + 1}`;
   const up = `clause-${id}-up`;
@@ -164,7 +167,7 @@ function ClauseCard(props: {
         <div className="rounded-lg bg-foreground/5 p-4">
           <p className="text-caption text-foreground/70">계약서에 들어갈 모습</p>
           <p className="mt-2 font-semibold wrap-anywhere">
-            {index + 1}. {title.trim()}
+            {number}. {title.trim()}
           </p>
           <p className="mt-1 whitespace-pre-wrap wrap-anywhere">{body.trim()}</p>
         </div>
@@ -175,16 +178,15 @@ function ClauseCard(props: {
 
 /** 규정과 특약 선택 화면 (기획서 4-5) */
 export function OptionsForm() {
+  const router = useRouter();
   const value = useSyncExternalStore(subscribeOptions, getOptions, () => EMPTY_OPTIONS);
   const contract = useSyncExternalStore(subscribeContract, getContract, () => EMPTY_CONTRACT);
   const [errors, setErrors] = useState<OptionErrors>({});
-  const [status, setStatus] = useState("");
 
   const { picked, details, custom } = value;
 
   function clearError(id: string) {
     setErrors((prev) => ({ ...prev, [id]: undefined }));
-    setStatus("");
   }
 
   function toggle(id: string) {
@@ -195,15 +197,13 @@ export function OptionsForm() {
   function submit() {
     const found = validateOptions(getOptions());
     setErrors(found);
-    const failed = focusFirstError(Object.keys(found), found);
-    setStatus(failed ? "" : "특약을 모두 확인했어요. 계약서 미리보기 화면은 준비 중이에요.");
+    if (!focusFirstError(Object.keys(found), found)) router.push("/contracts/preview");
   }
 
   function clear() {
     if (!window.confirm("고른 특약과 직접 쓴 특약을 모두 지울까요?")) return;
     resetOptions();
     setErrors({});
-    setStatus("");
   }
 
   return (
@@ -302,6 +302,7 @@ export function OptionsForm() {
                 clause={clause}
                 index={index}
                 count={custom.length}
+                number={picked.length + index + 1}
                 errors={errors}
                 onChange={clearError}
               />
@@ -314,7 +315,6 @@ export function OptionsForm() {
           className={`${SECONDARY} flex w-full items-center justify-center gap-2`}
           onClick={() => {
             focusLater(titleId(addClause()));
-            setStatus("");
           }}
         >
           <Plus aria-hidden className="size-5" />
@@ -325,7 +325,7 @@ export function OptionsForm() {
         </p>
       </Section>
 
-      <FormActions onClear={clear} status={status} />
+      <FormActions onClear={clear} />
     </form>
   );
 }

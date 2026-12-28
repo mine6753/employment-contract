@@ -217,10 +217,7 @@ export function ContractForm() {
   }
 
   function submit() {
-    const found = validateContract(getContract());
-    const { account } = getEmployee();
-    if (getContract().payMethod === "계좌이체" && !account)
-      found.payMethod = "계좌로 주려면 근로자 정보에 은행과 계좌번호를 적어 주세요.";
+    const found = validateContract(getContract(), Boolean(getEmployee().account));
     setErrors(found);
     if (!focusFirstError(CONTRACT_ORDER, found)) router.push("/contracts/options");
   }

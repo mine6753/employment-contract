@@ -14,6 +14,32 @@ type ClauseGroup = { title: string; items: Clause[] };
 /** 이디야에서 제공하는 근로규정 원문이에요. 필수라서 화면에서 뺄 수 없어요. 제목만 화면용으로 붙였으니 문장은 고치지 마세요. */
 export const RULE_GROUPS: ClauseGroup[] = [
   {
+    title: "근로계약의 종료 및 기타사항",
+    items: [
+      {
+        id: "end-safety",
+        title: "안전과 위생관리",
+        text: "근로자는 작업장 내의 위험한 물품을 다룰 때에는 항시 안전에 유의하고, 매장 내 위생관리를 철저히 합니다.",
+      },
+      {
+        id: "end-discipline",
+        title: "징계사유",
+        text: "복장규정을 위반하거나 근태관리를 태만히 하는 경우 등 불량한 업무태도는 해고 등의 징계사유가 될 수 있습니다.",
+      },
+      {
+        id: "end-notice",
+        title: "퇴직 30일 전 통보",
+        text: `근로자가 개인사유로 퇴직하고자 할 경우 반드시 희망 퇴직일로부터 30일 이전까지 사용자에게 통보하여야 합니다.
+근로자가 이를 위반하여 사업장에 피해가 발생할 경우, 사용자는 근로자에 대하여 민∙형사상 책임을 물을 수 있습니다.`,
+      },
+      {
+        id: "end-payment",
+        title: "퇴직할 때 임금과 퇴직금 정산",
+        text: "근로계약 종료로 인한 임금, 퇴직금 등 금품청산은 퇴직일로부터 14일 이내로 합니다. 단, 퇴직자와 합의한 경우 또는 무단 퇴사 등으로 퇴직일자를 확정하기 어려운 경우에는 이를 돌아오는 급여지급일에 할 수 있습니다.",
+      },
+    ],
+  },
+  {
     title: "기본 복무규율",
     items: [
       {
@@ -350,6 +376,20 @@ export function validateOptions({ picked, details, custom }: Options) {
   }
   return e;
 }
+
+/** 계약서에 들어가는 특약: 고른 특약이 먼저, 직접 쓴 특약이 그다음이에요. */
+export const pickedClauses = ({ picked, details, custom }: Options) => [
+  ...EXTRAS.filter(({ id }) => picked.includes(id)).map((clause) => ({
+    key: clause.id,
+    title: clause.title,
+    text: clauseText(clause, details[clause.id]),
+  })),
+  ...custom.map((clause) => ({
+    key: titleId(clause),
+    title: clause.title.trim(),
+    text: clause.body.trim(),
+  })),
+];
 
 /* ── 저장 ──────────────────────────────────────────────────── */
 

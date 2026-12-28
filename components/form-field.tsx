@@ -124,7 +124,7 @@ export function focusFirstError(order: string[], errors: Record<string, string |
   return Boolean(first);
 }
 
-export function FormActions({ onClear, status }: { onClear: () => void; status?: string }) {
+export function FormActions({ onClear }: { onClear: () => void }) {
   return (
     <div className="border-t border-foreground/10 pt-8">
       <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-between">
@@ -138,9 +138,6 @@ export function FormActions({ onClear, status }: { onClear: () => void; status?:
           입력 내용 지우기
         </button>
       </div>
-      <p role="status" className="mt-4 font-medium empty:hidden">
-        {status}
-      </p>
     </div>
   );
 }

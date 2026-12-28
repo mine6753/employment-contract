@@ -217,7 +217,8 @@ export function insuranceDeductions(c: Contract) {
 
 /* ── 입력값 검사 ─────────────────────────────────────────── */
 
-export function validateContract(c: Contract) {
+/** hasAccount: 근로자 정보에 계좌번호를 적었는지 */
+export function validateContract(c: Contract, hasAccount: boolean) {
   const e: ContractErrors = {};
   const weekly = weeklyMinutes(c);
   const days = workingDays(c);
@@ -268,6 +269,8 @@ export function validateContract(c: Contract) {
     e.restPay = "주 15시간 이상 일하면 주휴수당을 줘야 해요. 체크해 주세요.";
   if (!c.payDay) e.payDay = "임금 지급일을 골라 주세요.";
   if (!c.payMethod) e.payMethod = "지급 방법을 골라 주세요.";
+  else if (c.payMethod === "계좌이체" && !hasAccount)
+    e.payMethod = "계좌로 주려면 근로자 정보에 은행과 계좌번호를 적어 주세요.";
 
   if (needsWeeklyRest(weekly) && days.length < 7 && !c.restDay) e.restDay = "주휴일을 골라 주세요.";
   if (c.payType === "월급" && !["없음", "근로기준법 기준"].includes(c.leave))

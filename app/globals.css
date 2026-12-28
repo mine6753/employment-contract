@@ -46,3 +46,17 @@ body {
 html {
   color-scheme: only light;
 }
+
+/* 계약서를 A4 로 인쇄하거나 PDF 로 저장할 때. 글자 크기가 모두 rem 이라 함께 작아져요 (본문 약 10pt) */
+@page {
+  size: A4;
+  margin: 12mm 15mm;
+}
+@media print {
+  html {
+    font-size: 13px;
+  }
+  body {
+    display: block;
+  }
+}
