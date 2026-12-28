@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  Check,
   Choices,
   ErrorText,
   Field,
   FormActions,
   SECONDARY,
+  Section,
   controlProps,
-  describedBy,
   focusFirstError,
 } from "@/components/form-field";
 import {
@@ -58,15 +60,6 @@ const PAY_DAYS = [...Array.from({ length: 28 }, (_, i) => `${i + 1}일`), "말�
 const plain = (...labels: string[]) => labels.map((label) => ({ value: label, label }));
 const hasErrors = (errors: object) => Object.keys(errors).length > 0;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-8 border-t border-foreground/15 pt-8">
-      <h2 className="text-heading font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 /** 앞 화면에 빈칸이 있으면 알려줘요. 주민등록번호는 새로고침하면 지워지므로 여기서 다시 안내해요. */
 function MissingNotice() {
   const business = useSyncExternalStore(subscribeBusiness, getBusinessState, () => EMPTY_STATE);
@@ -95,39 +88,6 @@ function MissingNotice() {
           </Link>
         </p>
       ))}
-    </div>
-  );
-}
-
-function Check(props: {
-  id: string;
-  label: string;
-  checked: boolean;
-  error?: string;
-  hint?: ReactNode;
-  onToggle: () => void;
-}) {
-  const { id, label, checked, error, hint, onToggle } = props;
-  return (
-    <div>
-      <label className="flex w-fit cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          id={id}
-          className="size-5 accent-foreground"
-          checked={checked}
-          aria-invalid={Boolean(error)}
-          aria-describedby={describedBy(id, error, Boolean(hint))}
-          onChange={onToggle}
-        />
-        {label}
-      </label>
-      {error && <ErrorText id={id}>{error}</ErrorText>}
-      {hint && (
-        <p id={`${id}-hint`} className="mt-2 text-caption text-foreground/70">
-          {hint}
-        </p>
-      )}
     </div>
   );
 }
@@ -226,10 +186,10 @@ function Row(props: { name: string; note?: string; className?: string; children:
 }
 
 export function ContractForm() {
+  const router = useRouter();
   const value = useSyncExternalStore(subscribeContract, getContract, () => EMPTY_CONTRACT);
   const employee = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
   const [errors, setErrors] = useState<ContractErrors>({});
-  const [status, setStatus] = useState("");
 
   const days = workingDays(value);
   const weekly = weeklyMinutes(value);
@@ -239,7 +199,6 @@ export function ContractForm() {
 
   function clearErrors(...fields: (keyof ContractErrors)[]) {
     setErrors((prev) => ({ ...prev, ...Object.fromEntries(fields.map((f) => [f, undefined])) }));
-    setStatus("");
   }
 
   function change(id: ContractField, next: string) {
@@ -255,7 +214,6 @@ export function ContractForm() {
         ),
       ),
     );
-    setStatus("");
   }
 
   function submit() {
@@ -264,15 +222,13 @@ export function ContractForm() {
     if (getContract().payMethod === "계좌이체" && !account)
       found.payMethod = "계좌로 주려면 근로자 정보에 은행과 계좌번호를 적어 주세요.";
     setErrors(found);
-    const failed = focusFirstError(CONTRACT_ORDER, found);
-    setStatus(failed ? "" : "근로조건을 모두 확인했어요. 선택 조항 화면은 준비 중이에요.");
+    if (!focusFirstError(CONTRACT_ORDER, found)) router.push("/contracts/options");
   }
 
   function clear() {
     if (!window.confirm("입력한 근로조건을 모두 지울까요?")) return;
     resetContract();
     setErrors({});
-    setStatus("");
   }
 
   const control = (id: ContractField, hasHint = false) =>
@@ -641,7 +597,7 @@ export function ContractForm() {
         </Section>
       )}
 
-      <FormActions onClear={clear} status={status} />
+      <FormActions onClear={clear} />
     </form>
   );
 }

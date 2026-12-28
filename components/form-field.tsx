@@ -144,3 +144,45 @@ export function FormActions({ onClear, status }: { onClear: () => void; status?:
     </div>
   );
 }
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-8 border-t border-foreground/15 pt-8">
+      <h2 className="text-heading font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Check(props: {
+  id: string;
+  label: string;
+  checked: boolean;
+  error?: string;
+  hint?: ReactNode;
+  onToggle: () => void;
+}) {
+  const { id, label, checked, error, hint, onToggle } = props;
+  return (
+    <div>
+      <label className="flex w-fit cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          id={id}
+          className="size-5 accent-foreground"
+          checked={checked}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy(id, error, Boolean(hint))}
+          onChange={onToggle}
+        />
+        {label}
+      </label>
+      {error && <ErrorText id={id}>{error}</ErrorText>}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-2 text-caption text-foreground/70">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
