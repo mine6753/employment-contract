@@ -20,10 +20,10 @@ export default function Page() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-5 py-10 md:py-14">
-        <Link href="/employees/new" className="inline-block py-2 underline underline-offset-4">
-          이전: 근로자 정보
+        <Link href="/contracts/options" className="inline-block py-2 underline underline-offset-4">
+          이전: 특약
         </Link>
-        <p className="mt-4 text-foreground/70">4단계 중 3단계</p>
+        <p className="mt-4 text-foreground/70">4단계 중 2단계</p>
         <h1 className="mt-1 text-title font-semibold">근로조건을 정해 주세요</h1>
         <p className="mt-3 mb-10 text-foreground/80">
           상시근로자 5인 미만 사업장 기준으로 확인해 드려요. 적은 내용은 서버로 보내지 않고, 이 창을

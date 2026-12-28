@@ -38,14 +38,14 @@ export function ContractPreview() {
 
   const business = state.value;
   const missing = [
-    { name: "사업장 정보", href: "/business/create", errors: validateBusiness(business) },
-    { name: "근로자 정보", href: "/employees/new", errors: validateEmployee(employee) },
+    { name: "특약", href: "/contracts/options", errors: validateOptions(options, contract) },
+    { name: "근로조건", href: "/contracts/new", errors: validateContract(contract) },
     {
-      name: "근로조건",
-      href: "/contracts/new",
-      errors: validateContract(contract, Boolean(employee.account)),
+      name: "근로자 정보",
+      href: "/employees/new",
+      errors: validateEmployee(employee, contract.payMethod === "계좌이체"),
     },
-    { name: "규정과 특약", href: "/contracts/options", errors: validateOptions(options, contract) },
+    { name: "사업장 정보", href: "/business/create", errors: validateBusiness(business) },
   ]
     .map(({ errors, ...step }) => ({ ...step, messages: [...new Set(Object.values(errors))] }))
     .filter(({ messages }) => messages.length > 0);

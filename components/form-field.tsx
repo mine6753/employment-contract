@@ -1,4 +1,5 @@
 import { CircleAlert } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** 입력 화면들이 함께 쓰는 칸, 버튼 모양 */
@@ -179,6 +180,28 @@ export function Check(props: {
           {hint}
         </p>
       )}
+    </div>
+  );
+}
+
+/** 앞 단계에 빈칸이 있으면 알려줘요. */
+export function MissingNotice({
+  steps,
+}: {
+  steps: { name: string; href: string; show: boolean }[];
+}) {
+  const missing = steps.filter(({ show }) => show);
+  if (missing.length === 0) return null;
+  return (
+    <div className="space-y-2 rounded-lg border border-foreground/30 p-4">
+      {missing.map(({ name, href }) => (
+        <p key={href}>
+          {name}에 빈칸이 있어요.{" "}
+          <Link href={href} className="font-semibold underline underline-offset-4">
+            {name} 마저 적기
+          </Link>
+        </p>
+      ))}
     </div>
   );
 }

@@ -16,10 +16,10 @@ import {
   EMPTY_OPTIONS,
   EXTRA_TABS,
   FIXED_CLAUSES,
-  RECOMMENDED,
   RULE_GROUPS,
   addClause,
   allowedOptions,
+  answeredClauses,
   bodyId,
   changeClause,
   changeDetail,
@@ -35,7 +35,7 @@ import {
   isAllowed,
   moveClause,
   removeClause,
-  resetOptions,
+  resetExtras,
   setExtras,
   subscribeOptions,
   tabItems,
@@ -300,7 +300,7 @@ function ExtraRow(props: {
 }) {
   const { clause, value, errors, contract, clearError } = props;
   const { id, title, summary, monthlyOnly, detail, numbers, choices } = clause;
-  const tag = monthlyOnly ? "월급제만" : RECOMMENDED.includes(clause) && "추천";
+  const tag = monthlyOnly && "월급제만";
   const { details } = value;
   const on = value.picked.includes(id);
   // 직접 여닫기 전에는, 적을 칸이 있는 특약만 문장을 함께 보여 줘요
@@ -494,7 +494,8 @@ export function OptionsForm() {
   const [tab, setTab] = useState(0);
 
   const { picked, custom } = value;
-  const hasRecommended = RECOMMENDED.every(({ id }) => picked.includes(id));
+  // 필수 특약과 질문에서 고른 특약이 계약서에서 먼저 나와요
+  const fixed = FIXED_CLAUSES.length + answeredClauses(value).length;
 
   function clearError(...ids: string[]) {
     setErrors((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, undefined])) }));
@@ -504,7 +505,7 @@ export function OptionsForm() {
     const found = validateOptions(getOptions(), getContract());
     setErrors(found);
     const [first] = Object.keys(found);
-    if (!first) return router.push("/contracts/preview");
+    if (!first) return router.push("/contracts/new");
     // 다른 탭에 있는 칸이면 그 탭을 먼저 열어요
     const index = EXTRA_TABS.findIndex((group) =>
       tabItems(group).some((clause) => fieldIds(clause).includes(first)),
@@ -524,8 +525,8 @@ export function OptionsForm() {
   }
 
   function clear() {
-    if (!window.confirm("고른 특약과 직접 쓴 특약을 모두 지울까요?")) return;
-    resetOptions();
+    if (!window.confirm("이 목록에서 고른 특약과 직접 쓴 특약을 모두 지울까요?")) return;
+    resetExtras();
     setErrors({});
   }
 
@@ -560,26 +561,10 @@ export function OptionsForm() {
             “내용 보기”를 누르면 계약서에 들어갈 문장이 보여요. 적용 범위와 예외는 참고용이라
             계약서에는 들어가지 않아요.
           </p>
-          <div className="mt-4 flex flex-col gap-3 rounded-lg border border-foreground/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="font-semibold">추천 특약 {RECOMMENDED.length}개</h3>
-              <p className="text-caption text-foreground/70">
-                {RECOMMENDED.map(({ title }) => title).join(", ")}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={`${SECONDARY} disabled:cursor-not-allowed disabled:opacity-50`}
-              disabled={hasRecommended}
-              onClick={() => setExtras(RECOMMENDED, true)}
-            >
-              {hasRecommended ? "담았어요" : "한 번에 담기"}
-            </button>
-          </div>
           <div
             role="tablist"
             aria-label="특약 종류"
-            className="mt-4 grid grid-cols-3 gap-2"
+            className="mt-4 grid grid-cols-2 gap-2"
             onKeyDown={moveTab}
           >
             {EXTRA_TABS.map((group, index) => {
@@ -665,7 +650,7 @@ export function OptionsForm() {
                 clause={clause}
                 index={index}
                 count={custom.length}
-                number={FIXED_CLAUSES.length + picked.length + index + 1}
+                number={fixed + picked.length + index + 1}
                 errors={errors}
                 onChange={clearError}
               />
@@ -694,7 +679,7 @@ export function OptionsForm() {
 
       <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t border-foreground/15 bg-background py-3">
         <p role="status">
-          선택한 특약 <strong className="font-semibold">{picked.length}개</strong>
+          더 고른 특약 <strong className="font-semibold">{picked.length}개</strong>
           {custom.length > 0 && (
             <span className="block text-caption text-foreground/70">
               직접 쓴 특약 {custom.length}개

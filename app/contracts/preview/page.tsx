@@ -21,11 +21,8 @@ export default function Page() {
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10 md:py-14 print:max-w-none print:p-0">
         <div className="print:hidden">
-          <Link
-            href="/contracts/options"
-            className="inline-block py-2 underline underline-offset-4"
-          >
-            이전: 규정과 특약
+          <Link href="/business/create" className="inline-block py-2 underline underline-offset-4">
+            이전: 사업장 정보
           </Link>
           <h1 className="mt-4 text-title font-semibold">계약서를 확인해 주세요</h1>
           <p className="mt-3 mb-10 text-foreground/80">

@@ -3,12 +3,12 @@ import Link from "next/link";
 /** 메인 화면 (기획서 4-1). 색은 styles/theme.css 토큰만 써요. */
 
 const STEPS = [
+  { title: "특약 고르기", body: "규정마다 우리 매장에 맞는 기준을 하나씩 골라요." },
+  { title: "근로조건", body: "직무, 근무시간, 임금을 정해요." },
   {
-    title: "사업장 정보",
-    body: "상호, 대표자, 주소, 근무 장소를 적어요. 저장하면 다음에도 쓸 수 있어요.",
+    title: "근로자와 사업장 정보",
+    body: "이름, 주소, 연락처를 적어요. 사업장 정보는 저장하면 다음에도 쓸 수 있어요.",
   },
-  { title: "근로자 정보", body: "이름, 주민등록번호, 주소, 계좌번호를 적어요." },
-  { title: "근로조건과 특약", body: "직무, 근무시간, 임금을 정하고, 필요한 조항만 체크해요." },
   { title: "확인하고 전달", body: "완성된 계약서를 보고 PDF로 저장하거나 인쇄해요." },
 ];
 
@@ -73,14 +73,14 @@ export default function Page() {
             <h1 className="text-title font-semibold sm:text-4xl sm:leading-tight">
               근로계약서,
               <br />
-              빈칸만 채우면 완성돼요
+              고르기만 하면 완성돼요
             </h1>
             <p className="mt-5 mb-8 text-foreground/80">
-              직원 5인 미만 사업장을 위한 무료 서비스예요. 회원가입 없이 정보를 적고 필요한 조건을
-              고르면 계약서를 만들어 드려요.
+              직원 5인 미만 사업장을 위한 무료 서비스예요. 회원가입 없이 질문에 답하고 정보를 적으면
+              계약서를 만들어 드려요.
             </p>
             <Link
-              href="/business/create"
+              href="/contracts/options"
               className="flex h-14 items-center justify-center rounded-lg bg-foreground px-8 font-semibold text-background outline-offset-2 hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-foreground sm:inline-flex"
             >
               무료로 작성 시작하기

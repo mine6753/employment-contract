@@ -108,7 +108,8 @@ export const EMPTY_CONTRACT: Contract = {
   mealPay: "",
   restPay: "",
   payDay: "",
-  payMethod: "",
+  // 대부분 계좌로 줘서 미리 골라 둬요. 바꿀 수 있어요.
+  payMethod: "계좌이체",
   restDay: "",
   leave: "",
   employmentInsurance: "",
@@ -244,8 +245,7 @@ export function insuranceDeductions(c: Contract) {
 
 /* ── 입력값 검사 ─────────────────────────────────────────── */
 
-/** hasAccount: 근로자 정보에 계좌번호를 적었는지 */
-export function validateContract(c: Contract, hasAccount: boolean) {
+export function validateContract(c: Contract) {
   const e: ContractErrors = {};
   const weekly = weeklyMinutes(c);
   const days = workingDays(c);
@@ -296,8 +296,6 @@ export function validateContract(c: Contract, hasAccount: boolean) {
     e.restPay = "주 15시간 이상 일하면 주휴수당을 줘야 해요. 체크해 주세요.";
   if (!c.payDay) e.payDay = "임금 지급일을 골라 주세요.";
   if (!c.payMethod) e.payMethod = "지급 방법을 골라 주세요.";
-  else if (c.payMethod === "계좌이체" && !hasAccount)
-    e.payMethod = "계좌로 주려면 근로자 정보에 은행과 계좌번호를 적어 주세요.";
 
   if (needsWeeklyRest(weekly) && days.length < 7 && !c.restDay) e.restDay = "주휴일을 골라 주세요.";
   if (c.payType === "월급" && !["없음", "근로기준법 기준"].includes(c.leave))
@@ -334,6 +332,25 @@ export function toggleDay(day: Day) {
   changeContract({ [`${day}On`]: on, ...(on && c.restDay === day && { restDay: "" }) });
 }
 
+/** 출퇴근 시간에 맞는 법정 휴게시간(분). 시간을 덜 적었으면 null */
+function legalBreak(c: Contract, slot: Slot) {
+  const work = dayWork({ ...c, [`${slot}Break`]: "0" }, slot);
+  return work && [0, 30, 60].find((minutes) => minutes >= requiredBreak(work.minutes - minutes));
+}
+
+/** 출퇴근 시간을 바꾸면 휴게시간을 법 기준으로 맞춰요. 더 길게 고쳐 둔 시간은 그대로 둬요. */
+export function changeTime(slot: Slot, part: "Start" | "End", time: string) {
+  const before = store.get();
+  const after = { ...before, [`${slot}${part}`]: time };
+  const now = Number(before[`${slot}Break`]);
+  const least = legalBreak(after, slot) ?? 0;
+  const byHand = now !== (legalBreak(before, slot) ?? 0) && now >= least;
+  changeContract({
+    [`${slot}${part}`]: time,
+    ...(!byHand && { [`${slot}Break`]: String(least) }),
+  });
+}
+
 /** 요일별 입력을 켜고 꺼요. 켤 때 비어 있는 요일에는 공통 시간을 채워요. */
 export function togglePerDay() {
   const c = store.get();
@@ -355,7 +372,8 @@ export function changePayType(payType: Contract["payType"]) {
     meal: "",
     mealPay: "",
     restPay: "",
-    leave: "",
+    // 상시근로자 5인 미만은 연차가 의무가 아니어서 "없음"을 미리 골라 둬요. 바꿀 수 있어요.
+    leave: payType === "월급" ? "없음" : "",
     employmentInsurance: "",
     // 산재보험은 모든 직원에게 적용돼서 미리 골라 둬요.
     accidentInsurance: payType === "월급" ? "yes" : "",

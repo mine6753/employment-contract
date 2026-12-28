@@ -98,8 +98,13 @@ export const EMPTY_EMPLOYEE: Employee = {
   account: "",
 };
 
-export const validateEmployee = (value: Employee) =>
-  firstErrors<EmployeeField>(employeeSchema.safeParse(value).error);
+/** byAccount: 근로조건에서 임금을 계좌로 주기로 골랐는지. 그러면 은행과 계좌번호가 꼭 필요해요. */
+export function validateEmployee(value: Employee, byAccount: boolean) {
+  const errors = firstErrors<EmployeeField>(employeeSchema.safeParse(value).error);
+  if (byAccount && !value.bank) errors.bank ??= "은행을 골라 주세요.";
+  if (byAccount && !value.account.trim()) errors.account ??= "계좌번호를 적어 주세요.";
+  return errors;
+}
 
 /** 직원 개인정보라 오래 두지 않아요. 새로고침에는 남고, 창을 닫으면 사라져요. */
 const DRAFT_KEY = "employment-contract:employee-draft";

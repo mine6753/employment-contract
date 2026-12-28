@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import {
   Field,
   FormActions,
+  MissingNotice,
   SECONDARY,
   controlProps,
   focusFirstError,
@@ -21,14 +22,18 @@ import {
   validateBusiness,
   type BusinessField,
 } from "@/lib/business";
+import { EMPTY_CONTRACT, getContract, subscribeContract, validateContract } from "@/lib/contract";
+import { EMPTY_EMPLOYEE, getEmployee, subscribeEmployee, validateEmployee } from "@/lib/employee";
 
 export function BusinessForm() {
   const router = useRouter();
-  const { value, profile } = useSyncExternalStore(
-    subscribeBusiness,
-    getBusinessState,
-    () => EMPTY_STATE,
-  );
+  const state = useSyncExternalStore(subscribeBusiness, getBusinessState, () => EMPTY_STATE);
+  const contract = useSyncExternalStore(subscribeContract, getContract, () => EMPTY_CONTRACT);
+  const employee = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
+  const { value, profile } = state;
+  // 브라우저에 저장된 값을 읽기 전에는 빈칸 안내를 보여 주지 않아요
+  const loaded = state !== EMPTY_STATE;
+  const byAccount = contract.payMethod === "계좌이체";
   const [errors, setErrors] = useState<Partial<Record<BusinessField, string>>>({});
   const [profileMessage, setProfileMessage] = useState("");
 
@@ -82,9 +87,24 @@ export function BusinessForm() {
       onSubmit={(e) => {
         e.preventDefault();
         setProfileMessage("");
-        if (report(validateBusiness(getBusinessState().value))) router.push("/employees/new");
+        if (report(validateBusiness(getBusinessState().value))) router.push("/contracts/preview");
       }}
     >
+      <MissingNotice
+        steps={[
+          {
+            name: "근로조건",
+            href: "/contracts/new",
+            show: loaded && Object.keys(validateContract(contract)).length > 0,
+          },
+          {
+            // 주민등록번호는 새로고침하면 지워지므로 여기서 다시 안내해요
+            name: "근로자 정보",
+            href: "/employees/new",
+            show: loaded && Object.keys(validateEmployee(employee, byAccount)).length > 0,
+          },
+        ]}
+      />
       <section
         aria-labelledby="profile-title"
         className="space-y-6 rounded-lg border border-foreground/15 p-5 sm:p-6"

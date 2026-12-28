@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
@@ -14,13 +13,7 @@ import {
   controlProps,
   focusFirstError,
 } from "@/components/form-field";
-import {
-  EMPTY_STATE,
-  getBusinessState,
-  subscribeBusiness,
-  today,
-  validateBusiness,
-} from "@/lib/business";
+import { today } from "@/lib/business";
 import {
   CONTRACT_ORDER,
   DAYS,
@@ -32,10 +25,12 @@ import {
   RULE_YEAR,
   changeContract,
   changePayType,
+  changeTime,
   dayWork,
   formatMinutes,
   getContract,
   insuranceDeductions,
+  probationPay,
   needsWeeklyRest,
   resetContract,
   subscribeContract,
@@ -51,47 +46,22 @@ import {
   type ContractErrors,
   type ContractField,
   type Day,
+  type Slot,
 } from "@/lib/contract";
-import { EMPTY_EMPLOYEE, getEmployee, subscribeEmployee, validateEmployee } from "@/lib/employee";
+import {
+  EMPTY_OPTIONS,
+  changeDetail,
+  getOptions,
+  numberId,
+  probationIssue,
+  subscribeOptions,
+  toggleExtra,
+} from "@/lib/options";
 
 const BREAKS = [0, 30, 60, 90, 120];
 const PAY_DAYS = [...Array.from({ length: 28 }, (_, i) => `${i + 1}일`), "말일"];
 
 const plain = (...labels: string[]) => labels.map((label) => ({ value: label, label }));
-const hasErrors = (errors: object) => Object.keys(errors).length > 0;
-
-/** 앞 화면에 빈칸이 있으면 알려줘요. 주민등록번호는 새로고침하면 지워지므로 여기서 다시 안내해요. */
-function MissingNotice() {
-  const business = useSyncExternalStore(subscribeBusiness, getBusinessState, () => EMPTY_STATE);
-  const employee = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
-  const loaded = business !== EMPTY_STATE;
-  const missing = [
-    {
-      name: "사업장 정보",
-      href: "/business/create",
-      show: hasErrors(validateBusiness(business.value)),
-    },
-    {
-      name: "근로자 정보",
-      href: "/employees/new",
-      show: loaded && hasErrors(validateEmployee(employee)),
-    },
-  ].filter(({ show }) => loaded && show);
-  if (missing.length === 0) return null;
-  return (
-    <div className="space-y-2 rounded-lg border border-foreground/30 p-4">
-      {missing.map(({ name, href }) => (
-        <p key={href}>
-          {name}에 빈칸이 있어요.{" "}
-          <Link href={href} className="font-semibold underline underline-offset-4">
-            {name} 마저 적기
-          </Link>
-        </p>
-      ))}
-    </div>
-  );
-}
-
 /** 근로기준법 제60조 요약. 2027년 6월 10일부터는 연차를 시간 단위로도 나눠 쓸 수 있어요. */
 const LEAVE_RULES = [
   ["첫 1년", "한 달을 빠짐없이 일할 때마다 1일, 최대 11일"],
@@ -188,7 +158,7 @@ function Row(props: { name: string; note?: string; className?: string; children:
 export function ContractForm() {
   const router = useRouter();
   const value = useSyncExternalStore(subscribeContract, getContract, () => EMPTY_CONTRACT);
-  const employee = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
+  const options = useSyncExternalStore(subscribeOptions, getOptions, () => EMPTY_OPTIONS);
   const [errors, setErrors] = useState<ContractErrors>({});
 
   const days = workingDays(value);
@@ -196,6 +166,10 @@ export function ContractForm() {
   const weeklyRest = needsWeeklyRest(weekly);
   const showRestDay = weeklyRest && days.length < 7;
   const deductions = insuranceDeductions(value);
+  const probationProblem = probationIssue(options, value);
+  const [probationMonths, probationRate] = ["months", "rate"].map((key) =>
+    Number(options.details[numberId("probation", key)]),
+  );
 
   function clearErrors(...fields: (keyof ContractErrors)[]) {
     setErrors((prev) => ({ ...prev, ...Object.fromEntries(fields.map((f) => [f, undefined])) }));
@@ -216,10 +190,17 @@ export function ContractForm() {
     );
   }
 
+  function changeHours(slot: Slot, part: "Start" | "End", time: string) {
+    changeTime(slot, part, time);
+    clearErrors(`${slot}${part}`, `${slot}Break`);
+  }
+
   function submit() {
-    const found = validateContract(getContract(), Boolean(getEmployee().account));
+    const found = validateContract(getContract());
     setErrors(found);
-    if (!focusFirstError(CONTRACT_ORDER, found)) router.push("/contracts/options");
+    if (focusFirstError(CONTRACT_ORDER, found)) return;
+    if (probationProblem) return document.getElementById("probation-fix")?.focus();
+    router.push("/employees/new");
   }
 
   function clear() {
@@ -278,8 +259,6 @@ export function ContractForm() {
         submit();
       }}
     >
-      <MissingNotice />
-
       <Section title="직무">
         <Field
           id="job"
@@ -364,11 +343,21 @@ export function ContractForm() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <label>
                   <span className="mb-1 block text-caption">출근</span>
-                  <input type="time" aria-required {...control(`${id}Start`)} />
+                  <input
+                    type="time"
+                    aria-required
+                    {...control(`${id}Start`)}
+                    onChange={(e) => changeHours(id, "Start", e.target.value)}
+                  />
                 </label>
                 <label>
                   <span className="mb-1 block text-caption">퇴근</span>
-                  <input type="time" aria-required {...control(`${id}End`)} />
+                  <input
+                    type="time"
+                    aria-required
+                    {...control(`${id}End`)}
+                    onChange={(e) => changeHours(id, "End", e.target.value)}
+                  />
                 </label>
                 <label className="col-span-2 sm:col-span-1">
                   <span className="mb-1 block text-caption">휴게시간</span>
@@ -411,11 +400,14 @@ export function ContractForm() {
       </Section>
 
       <Section title="임금">
-        <Field id="payType" label="계산 방법" need="필수" error={errors.payType} group>
+        <Field id="payType" label="급여 방식" need="필수" error={errors.payType} group>
           <Choices
             {...choice("payType")}
             className="grid-cols-2"
-            options={plain("시급", "월급")}
+            options={[
+              { value: "시급", label: "시급제" },
+              { value: "월급", label: "월급제" },
+            ]}
             onSelect={(next) => {
               if (next === value.payType) return;
               changePayType(next as Contract["payType"]);
@@ -433,6 +425,30 @@ export function ContractForm() {
           >
             {money("amount", Boolean(amountHint))}
           </Field>
+        )}
+        {options.picked.includes("probation") && probationPay(value, probationRate) > 0 && (
+          <div
+            className={`rounded-lg border p-4 ${probationProblem ? "border-status-error" : "border-foreground/30"}`}
+          >
+            <p className="font-semibold">
+              수습기간 {probationMonths}개월은 {value.payType}{" "}
+              {won(probationPay(value, probationRate))} ({probationRate}%)
+            </p>
+            {probationProblem && (
+              <>
+                <ErrorText id="probation">{probationProblem}</ErrorText>
+                <button
+                  type="button"
+                  id="probation-fix"
+                  aria-describedby="probation-error"
+                  className={`${SECONDARY} mt-3`}
+                  onClick={() => changeDetail(numberId("probation", "rate"), "100")}
+                >
+                  수습 임금을 100%로 바꾸기
+                </button>
+              </>
+            )}
+          </div>
         )}
         {value.payType === "월급" && (
           <Field
@@ -473,6 +489,19 @@ export function ContractForm() {
             {money("mealPay", true)}
           </Field>
         )}
+        {value.payType === "월급" && (
+          <Check
+            id="food"
+            label="매장에서 식사를 제공해요"
+            checked={options.picked.includes("food")}
+            hint={
+              value.meal === "있음" && options.picked.includes("food")
+                ? "식대와 식사를 함께 제공하면 식대에 세금과 보험료가 붙어요. 둘 중 하나만 고르는 편이 좋아요."
+                : "체크하면 계약서에 “식사 제공” 특약이 들어가요."
+            }
+            onToggle={() => toggleExtra("food")}
+          />
+        )}
         {value.payType === "시급" && (
           <Check
             id="restPay"
@@ -500,17 +529,8 @@ export function ContractForm() {
             options={plain("계좌이체", "현금")}
           />
           {value.payMethod === "계좌이체" && (
-            <p className="mt-2 text-foreground/80">
-              {employee.account
-                ? `${employee.bank} ${employee.account}`
-                : "아직 계좌번호가 없어요."}{" "}
-              <Link
-                onClick={() => clearErrors("payMethod")}
-                href="/employees/new"
-                className="font-semibold underline underline-offset-4"
-              >
-                {employee.account ? "계좌 고치기" : "계좌번호 적기"}
-              </Link>
+            <p className="mt-2 text-caption text-foreground/70">
+              계좌번호는 다음 단계인 근로자 정보에서 적어요.
             </p>
           )}
         </Field>

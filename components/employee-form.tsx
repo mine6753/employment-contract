@@ -1,10 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { Field, FormActions, controlProps, focusFirstError } from "@/components/form-field";
-import { getBusinessState, subscribeBusiness } from "@/lib/business";
+import {
+  Field,
+  FormActions,
+  MissingNotice,
+  controlProps,
+  focusFirstError,
+} from "@/components/form-field";
+import { EMPTY_CONTRACT, getContract, subscribeContract, validateContract } from "@/lib/contract";
 import {
   BANKS,
   EMPTY_EMPLOYEE,
@@ -19,11 +24,8 @@ import {
 export function EmployeeForm() {
   const router = useRouter();
   const value = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
-  const businessMissing = useSyncExternalStore(
-    subscribeBusiness,
-    () => Object.values(getBusinessState().value).some((v) => v.trim() === ""),
-    () => false,
-  );
+  const contract = useSyncExternalStore(subscribeContract, getContract, () => EMPTY_CONTRACT);
+  const byAccount = contract.payMethod === "계좌이체";
   const [errors, setErrors] = useState<Partial<Record<EmployeeField, string>>>({});
 
   function change(id: EmployeeField, next: string) {
@@ -46,9 +48,9 @@ export function EmployeeForm() {
   }
 
   function submit() {
-    const found = validateEmployee(getEmployee());
+    const found = validateEmployee(getEmployee(), byAccount);
     setErrors(found);
-    if (!focusFirstError(Object.keys(EMPTY_EMPLOYEE), found)) router.push("/contracts/new");
+    if (!focusFirstError(Object.keys(EMPTY_EMPLOYEE), found)) router.push("/business/create");
   }
 
   function clear() {
@@ -76,14 +78,15 @@ export function EmployeeForm() {
         submit();
       }}
     >
-      {businessMissing && (
-        <p className="rounded-lg border border-foreground/30 p-4">
-          사업장 정보에 빈칸이 있어요.{" "}
-          <Link href="/business/create" className="font-semibold underline underline-offset-4">
-            사업장 정보 마저 적기
-          </Link>
-        </p>
-      )}
+      <MissingNotice
+        steps={[
+          {
+            name: "근로조건",
+            href: "/contracts/new",
+            show: contract !== EMPTY_CONTRACT && Object.keys(validateContract(contract)).length > 0,
+          },
+        ]}
+      />
       <Field id="name" label="성명" need="필수" error={errors.name}>
         <input type="text" aria-required {...control("name")} />
       </Field>
@@ -119,7 +122,7 @@ export function EmployeeForm() {
       <Field id="phone" label="연락처" need="권장" error={errors.phone}>
         <input type="tel" placeholder="010-1234-5678" {...control("phone")} />
       </Field>
-      <Field id="bank" label="은행" need="권장" error={errors.bank}>
+      <Field id="bank" label="은행" need={byAccount ? "필수" : "권장"} error={errors.bank}>
         <select {...control("bank")}>
           <option value="">은행 고르기</option>
           {BANKS.map((bank) => (
@@ -132,9 +135,9 @@ export function EmployeeForm() {
       <Field
         id="account"
         label="계좌번호"
-        need="권장"
+        need={byAccount ? "필수" : "권장"}
         error={errors.account}
-        hint="임금을 받을 근로자 본인 명의의 계좌를 적어 주세요. 임금을 계좌로 주려면 꼭 필요해요."
+        hint="임금을 받을 근로자 본인 명의의 계좌를 적어 주세요."
       >
         <input
           type="text"
