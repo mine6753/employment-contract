@@ -109,15 +109,7 @@ function WorkTime({ value }: { value: Contract }) {
   );
 }
 
-function Pay({
-  value,
-  employee,
-  hasAllowance,
-}: {
-  value: Contract;
-  employee: Employee;
-  hasAllowance: boolean;
-}) {
+function Pay({ value, employee }: { value: Contract; employee: Employee }) {
   const amount = Number(value.amount);
   const meal = value.meal === "있음" ? Number(value.mealPay) : 0;
   const weeklyRest = needsWeeklyRest(weeklyMinutes(value));
@@ -140,7 +132,7 @@ function Pay({
           {meal > 0 && ` / 식대 ${won(meal)}`})
         </p>
       )}
-      <p>상여금과 그 밖의 수당: {hasAllowance ? "특약사항에 따릅니다." : "없음"}</p>
+      <p>상여금과 그 밖의 수당: 없음 (특약사항에서 따로 정한 경우에는 그에 따릅니다.)</p>
       <p>지급일: 매월 {value.payDay} (지급일이 휴일이면 그 전날에 지급합니다.)</p>
       <p>
         지급방법:{" "}
@@ -170,7 +162,8 @@ export function ContractDocument(props: {
     <article className="space-y-8 rounded-lg border border-foreground/30 p-4 sm:p-10 print:space-y-5 print:rounded-none print:border-0 print:p-0">
       <h2 className="text-center text-title font-semibold">근로계약서</h2>
       <p>
-        아래의 사용자와 근로자는 다음과 같이 근로계약을 체결하고, 이를 성실히 이행하기로 합니다.
+        아래의 사용자(점주)와 근로자는 다음과 같이 근로계약을 체결하고, 이를 성실히 이행하기로
+        합니다.
       </p>
 
       <table className="w-full border-collapse">
@@ -226,11 +219,7 @@ export function ContractDocument(props: {
             </p>
           </Article>
           <Article title="임금">
-            <Pay
-              value={contract}
-              employee={employee}
-              hasAllowance={options.picked.includes("allowance")}
-            />
+            <Pay value={contract} employee={employee} />
           </Article>
           <Article title="연차 유급휴가">
             <p>
@@ -278,18 +267,14 @@ export function ContractDocument(props: {
 
       <section>
         <h2 className="break-after-avoid text-heading font-semibold">기타 특약사항</h2>
-        {clauses.length > 0 ? (
-          <ol className="mt-3 list-decimal space-y-3 pl-6 print:mt-2 print:space-y-2 marker:font-semibold">
-            {clauses.map(({ key, title, text }) => (
-              <li key={key} className="break-inside-avoid wrap-anywhere">
-                <h3 className="font-semibold">{title}</h3>
-                <p className="mt-1 whitespace-pre-wrap">{text}</p>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mt-3">없음</p>
-        )}
+        <ol className="mt-3 list-decimal space-y-3 pl-6 print:mt-2 print:space-y-2 marker:font-semibold">
+          {clauses.map(({ key, title, text }) => (
+            <li key={key} className="break-inside-avoid wrap-anywhere">
+              <h3 className="font-semibold">{title}</h3>
+              <p className="mt-1 whitespace-pre-wrap">{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="break-inside-avoid space-y-6 pt-4">

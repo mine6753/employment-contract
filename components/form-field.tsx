@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 const FOCUS = "outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground";
 export const SECONDARY = `h-12 shrink-0 rounded-lg border border-foreground/50 px-5 font-medium hover:bg-foreground/5 ${FOCUS}`;
 
+export const PRIMARY = `h-14 rounded-lg bg-foreground px-10 font-semibold text-background hover:bg-foreground/90 ${FOCUS}`;
+
 export function Field(props: {
   id: string;
   label: string;
@@ -128,10 +130,7 @@ export function FormActions({ onClear }: { onClear: () => void }) {
   return (
     <div className="border-t border-foreground/10 pt-8">
       <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-between">
-        <button
-          type="submit"
-          className={`h-14 rounded-lg bg-foreground px-10 font-semibold text-background hover:bg-foreground/90 ${FOCUS}`}
-        >
+        <button type="submit" className={PRIMARY}>
           다음
         </button>
         <button type="button" className={`${SECONDARY} sm:h-14`} onClick={onClear}>

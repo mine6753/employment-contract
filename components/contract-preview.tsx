@@ -8,8 +8,10 @@ import { EMPTY_CONTRACT, getContract, subscribeContract, validateContract } from
 import { EMPTY_EMPLOYEE, getEmployee, subscribeEmployee, validateEmployee } from "@/lib/employee";
 import {
   EMPTY_OPTIONS,
+  FIXED_CLAUSES,
   findIssues,
   getOptions,
+  allowedOptions,
   pickedClauses,
   subscribeOptions,
   validateOptions,
@@ -28,7 +30,8 @@ export function ContractPreview() {
   const state = useSyncExternalStore(subscribeBusiness, getBusinessState, () => EMPTY_STATE);
   const employee = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
   const contract = useSyncExternalStore(subscribeContract, getContract, () => EMPTY_CONTRACT);
-  const options = useSyncExternalStore(subscribeOptions, getOptions, () => EMPTY_OPTIONS);
+  const saved = useSyncExternalStore(subscribeOptions, getOptions, () => EMPTY_OPTIONS);
+  const options = allowedOptions(saved, contract);
 
   // 브라우저에 저장된 값을 아직 읽기 전이에요
   if (state === EMPTY_STATE) return <p>계약서를 불러오고 있어요.</p>;
@@ -42,7 +45,7 @@ export function ContractPreview() {
       href: "/contracts/new",
       errors: validateContract(contract, Boolean(employee.account)),
     },
-    { name: "규정과 특약", href: "/contracts/options", errors: validateOptions(options) },
+    { name: "규정과 특약", href: "/contracts/options", errors: validateOptions(options, contract) },
   ]
     .map(({ errors, ...step }) => ({ ...step, messages: [...new Set(Object.values(errors))] }))
     .filter(({ messages }) => messages.length > 0);
@@ -70,7 +73,11 @@ export function ContractPreview() {
       </div>
     );
 
-  const cautions = pickedClauses(options).flatMap(({ key, title, text }) =>
+  // 필수 특약은 정해진 문장이라 검사하지 않아요
+  const chosen = pickedClauses(options).filter(
+    ({ key }) => !FIXED_CLAUSES.some(({ id }) => id === key),
+  );
+  const cautions = chosen.flatMap(({ key, title, text }) =>
     findIssues(`${title}\n${text}`).map(({ message }) => ({ id: key + message, title, message })),
   );
 

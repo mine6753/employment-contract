@@ -26,7 +26,7 @@ export default function Page() {
         <p className="mt-4 text-foreground/70">4단계 중 4단계</p>
         <h1 className="mt-1 text-title font-semibold">특약을 골라 주세요</h1>
         <p className="mt-3 mb-10 text-foreground/80">
-          특약은 체크한 항목만 계약서에 들어가요. 고르지 않고 넘어가도 괜찮아요.
+          선택 특약은 체크한 항목만 계약서에 들어가요. 고르지 않고 넘어가도 괜찮아요.
         </p>
         <OptionsForm />
       </main>

@@ -181,6 +181,33 @@ function minimumMonthly(c: Contract) {
   return weekly && MINIMUM_WAGE * monthlyHours(weekly);
 }
 
+/** 종료일이 없거나, 작성일부터 1년을 채우는 계약인지 */
+function lastsOneYear({ term, writtenOn, endsOn }: Contract) {
+  if (term !== "있음" || !writtenOn || !endsOn) return true;
+  const next = new Date(Date.parse(endsOn) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return next >= `${Number(writtenOn.slice(0, 4)) + 1}${writtenOn.slice(4)}`;
+}
+
+/** 수습기간에 받는 시급이나 월급(원). 임금을 아직 안 적었으면 0 */
+export const probationPay = (c: Contract, rate: number) =>
+  Math.ceil((Number(c.amount) * rate) / 100);
+
+/** 수습기간 임금이 최저임금법 제5조에 맞는지 봐요. 고칠 점이 있으면 알려줘요. */
+export function probationError(c: Contract, months: number, rate: number) {
+  const least = c.payType === "시급" ? MINIMUM_WAGE : minimumMonthly(c);
+  const amount = Number(c.amount);
+  // 근로조건을 아직 덜 적었거나, 원래 임금이 최저임금보다 낮으면 근로조건에서 먼저 알려줘요
+  if (!least || amount < least || amount * rate >= least * 100) return undefined;
+  const full = Math.ceil((least * 100) / amount);
+  if (amount * rate < least * 90)
+    return `수습기간에도 최저임금의 90%인 ${won(Math.ceil(least * 0.9))}보다 적게 줄 수 없어요. ${Math.ceil((least * 90) / amount)}% 이상 적어 주세요.`;
+  if (!lastsOneYear(c))
+    return `계약기간이 1년보다 짧으면 수습기간에도 최저임금을 모두 줘야 해요. ${full}% 이상 적어 주세요.`;
+  if (months > 3)
+    return `최저임금보다 적게 주는 기간은 3개월까지예요. 수습기간을 3개월 이하로 줄이거나 ${full}% 이상 적어 주세요.`;
+  return undefined;
+}
+
 /** 월급에서 직원 몫으로 빠지는 보험료(원). 월급을 아직 안 적었으면 null */
 export function insuranceDeductions(c: Contract) {
   const rates = INSURANCE_RATES;
