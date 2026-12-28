@@ -8,17 +8,10 @@
  * 새 주요 색이 필요하면 여기 먼저 추가하고(사용자 확인 후), 컴포넌트에서는 토큰만 써요.
  */
 
-/* ── 페이지 기본 (라이트·다크 자동 전환) ───────────────── */
+/* ── 페이지 기본 (항상 흰 화면) ───────────────── */
 :root {
   --background: #ffffff;
   --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 @theme inline {

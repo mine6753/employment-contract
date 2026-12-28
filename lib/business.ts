@@ -38,24 +38,10 @@ export const businessSchema = z.object({
     (v) => v === "" || isPhone(v),
     PHONE_MESSAGE,
   ),
-  asOf: z
-    .string()
-    .min(1, "정보 기준일을 골라 주세요.")
-    .refine((v) => v <= today(), "오늘이나 지난 날짜를 골라 주세요."),
 });
 
 export type Business = z.infer<typeof businessSchema>;
 export type BusinessField = keyof Business;
-
-/** "저장" 버튼으로 보관해 두고 다음 계약서에도 쓰는 기본 정보 */
-const profileSchema = businessSchema.pick({
-  name: true,
-  owner: true,
-  registrationNumber: true,
-  address: true,
-  workplace: true,
-  phone: true,
-});
 
 export const EMPTY_BUSINESS: Business = {
   name: "",
@@ -64,7 +50,6 @@ export const EMPTY_BUSINESS: Business = {
   address: "",
   workplace: "",
   phone: "",
-  asOf: "",
 };
 
 /** 칸마다 첫 번째 오류 하나만 돌려줘요. */
@@ -91,7 +76,7 @@ type State = { value: Business; profile: Partial<Business> | null };
 export const EMPTY_STATE: State = { value: EMPTY_BUSINESS, profile: null };
 
 function readProfile() {
-  const fields = Object.keys(profileSchema.shape) as BusinessField[];
+  const fields = Object.keys(EMPTY_BUSINESS) as BusinessField[];
   const profile = readFields(local, PROFILE_KEY, fields);
   return Object.keys(profile).length > 0 ? profile : null;
 }
@@ -134,7 +119,7 @@ export function resetBusiness() {
 
 export function saveProfile() {
   const { value } = store.get();
-  const { data, error } = profileSchema.safeParse(value);
+  const { data, error } = businessSchema.safeParse(value);
   if (!data) return { errors: firstErrors<BusinessField>(error), saved: false };
   const saved = writeFields(local, PROFILE_KEY, data);
   if (saved) store.set({ value: { ...value, ...data }, profile: data });

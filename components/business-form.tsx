@@ -18,7 +18,6 @@ import {
   resetBusiness,
   saveProfile,
   subscribeBusiness,
-  today,
   validateBusiness,
   type BusinessField,
 } from "@/lib/business";
@@ -97,7 +96,7 @@ export function BusinessForm() {
           <p className="mt-1 text-foreground/80">저장해 두면 다음에도 자동으로 채워져요.</p>
         </div>
         <Field id="name" label="사업장명" need="필수" error={errors.name}>
-          <input type="text" aria-required placeholder="우리동네카페" {...control("name")} />
+          <input type="text" aria-required placeholder="이디야커피 ○○점" {...control("name")} />
         </Field>
         <Field id="owner" label="대표자명" need="필수" error={errors.owner}>
           <input type="text" aria-required {...control("owner")} />
@@ -163,21 +162,6 @@ export function BusinessForm() {
           {profileMessage}
         </p>
       </section>
-
-      <Field
-        id="asOf"
-        label="정보 기준일"
-        need="필수"
-        error={errors.asOf}
-        hint="위 내용을 확인한 날짜예요."
-      >
-        <div className="flex gap-2">
-          <input type="date" aria-required {...control("asOf", true)} />
-          <button type="button" className={SECONDARY} onClick={() => change("asOf", today())}>
-            오늘
-          </button>
-        </div>
-      </Field>
 
       <FormActions onClear={clear} />
     </form>

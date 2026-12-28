@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Field, FormActions, controlProps, focusFirstError } from "@/components/form-field";
 import { getBusinessState, subscribeBusiness } from "@/lib/business";
 import {
+  BANKS,
   EMPTY_EMPLOYEE,
-  JOBS,
   changeEmployee,
   getEmployee,
   resetEmployee,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/employee";
 
 export function EmployeeForm() {
+  const router = useRouter();
   const value = useSyncExternalStore(subscribeEmployee, getEmployee, () => EMPTY_EMPLOYEE);
   const businessMissing = useSyncExternalStore(
     subscribeBusiness,
@@ -23,12 +25,12 @@ export function EmployeeForm() {
     () => false,
   );
   const [errors, setErrors] = useState<Partial<Record<EmployeeField, string>>>({});
-  const [status, setStatus] = useState("");
 
   function change(id: EmployeeField, next: string) {
     changeEmployee(id, next);
-    setErrors((prev) => ({ ...prev, [id]: undefined }));
-    setStatus("");
+    const paired =
+      id === "bank" || id === "account" ? { bank: undefined, account: undefined } : null;
+    setErrors((prev) => ({ ...prev, [id]: undefined, ...paired }));
   }
 
   /** 숫자만 받아요. 앞 칸에 13자리를 붙여넣으면 뒤 칸까지 나눠 채워요. */
@@ -46,15 +48,13 @@ export function EmployeeForm() {
   function submit() {
     const found = validateEmployee(getEmployee());
     setErrors(found);
-    const failed = focusFirstError(Object.keys(EMPTY_EMPLOYEE), found);
-    setStatus(failed ? "" : "근로자 정보를 모두 확인했어요. 근로조건 화면은 준비 중이에요.");
+    if (!focusFirstError(Object.keys(EMPTY_EMPLOYEE), found)) router.push("/contracts/new");
   }
 
   function clear() {
     if (!window.confirm("입력한 근로자 정보를 모두 지울까요?")) return;
     resetEmployee();
     setErrors({});
-    setStatus("");
   }
 
   const control = (id: EmployeeField, hasHint = false) =>
@@ -84,38 +84,6 @@ export function EmployeeForm() {
           </Link>
         </p>
       )}
-      <Field
-        id="job"
-        label="직무"
-        need="필수"
-        error={errors.job}
-        hint="오픈, 미들, 마감은 근무를 시작하는 시간을 기준으로 골라 주세요."
-        group
-      >
-        <div className="grid gap-2 sm:grid-cols-2">
-          {JOBS.map((job, i) => (
-            <label
-              key={job.name}
-              className={`cursor-pointer rounded-lg border px-4 py-3 outline-offset-2 has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-foreground ${
-                errors.job ? "border-status-error" : "border-foreground/50"
-              }`}
-            >
-              <input
-                type="radio"
-                id={i === 0 ? "job" : undefined}
-                name="job"
-                value={job.name}
-                checked={value.job === job.name}
-                onChange={() => change("job", job.name)}
-                aria-describedby={errors.job ? "job-hint job-error" : "job-hint"}
-                className="sr-only"
-              />
-              <span className="block font-semibold">{job.name}</span>
-              <span className="block text-caption">예: {job.duties}</span>
-            </label>
-          ))}
-        </div>
-      </Field>
       <Field id="name" label="성명" need="필수" error={errors.name}>
         <input type="text" aria-required {...control("name")} />
       </Field>
@@ -151,7 +119,31 @@ export function EmployeeForm() {
       <Field id="phone" label="연락처" need="권장" error={errors.phone}>
         <input type="tel" placeholder="010-1234-5678" {...control("phone")} />
       </Field>
-      <FormActions onClear={clear} status={status} />
+      <Field id="bank" label="은행" need="권장" error={errors.bank}>
+        <select {...control("bank")}>
+          <option value="">은행 고르기</option>
+          {BANKS.map((bank) => (
+            <option key={bank} value={bank}>
+              {bank}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field
+        id="account"
+        label="계좌번호"
+        need="권장"
+        error={errors.account}
+        hint="임금을 받을 근로자 본인 명의의 계좌를 적어 주세요. 임금을 계좌로 주려면 꼭 필요해요."
+      >
+        <input
+          type="text"
+          inputMode="numeric"
+          {...control("account", true)}
+          onChange={(e) => change("account", e.target.value.replace(/[^\d-]/g, ""))}
+        />
+      </Field>
+      <FormActions onClear={clear} />
     </form>
   );
 }

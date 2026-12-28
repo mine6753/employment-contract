@@ -4,13 +4,34 @@ import { createStore, readFields, session, writeFields } from "@/lib/storage";
 
 /** 근로자 정보 (기획서 4-3). 주민등록번호는 세무 신고용이고, 브라우저에도 저장하지 않아요. */
 
-/** 매장 근무 구분과 업무 예시 */
-export const JOBS = [
-  { name: "오픈", duties: "물류 정리 및 재고 정리" },
-  { name: "미들", duties: "재고 관리 및 음료 제조" },
-  { name: "마감", duties: "기계 청소 및 재고 파악" },
-  { name: "매니저", duties: "매장 운영 및 직원 관리" },
-] as const;
+/** 임금을 받을 은행 */
+export const BANKS = [
+  "국민은행",
+  "신한은행",
+  "우리은행",
+  "하나은행",
+  "농협은행",
+  "기업은행",
+  "카카오뱅크",
+  "토스뱅크",
+  "케이뱅크",
+  "SC제일은행",
+  "iM뱅크(대구은행)",
+  "부산은행",
+  "경남은행",
+  "광주은행",
+  "전북은행",
+  "제주은행",
+  "산업은행",
+  "수협은행",
+  "한국씨티은행",
+  "지역농협·축협",
+  "새마을금고",
+  "신협",
+  "우체국",
+  "저축은행",
+  "산림조합",
+];
 
 /**
  * 생년월일과 뒷자리 첫 숫자만 확인해요. 외국인등록번호(5~8)도 같은 형식이에요.
@@ -28,7 +49,6 @@ function isResidentNumber(front: string, back: string) {
 
 export const employeeSchema = z
   .object({
-    job: z.string().refine((v) => JOBS.some((job) => job.name === v), "직무를 골라 주세요."),
     name: required("근로자 성명을 적어 주세요."),
     residentFront: z.string().regex(/^\d{6}$/, "주민등록번호 앞 6자리를 적어 주세요."),
     residentBack: z.string().regex(/^\d{7}$/, "주민등록번호 뒤 7자리를 적어 주세요."),
@@ -37,6 +57,24 @@ export const employeeSchema = z
       .string()
       .trim()
       .refine((v) => v === "" || isPhone(v), PHONE_MESSAGE),
+    bank: z.string(),
+    account: z
+      .string()
+      .trim()
+      .refine(
+        (v) => v === "" || /^\d{8,16}$/.test(v.replace(/-/g, "")),
+        "계좌번호를 다시 확인해 주세요.",
+      ),
+  })
+  .refine((v) => v.bank || !v.account, {
+    path: ["bank"],
+    message: "은행을 골라 주세요.",
+    when: () => true,
+  })
+  .refine((v) => v.account || !v.bank, {
+    path: ["account"],
+    message: "계좌번호를 적어 주세요.",
+    when: () => true,
   })
   .refine((v) => isResidentNumber(v.residentFront, v.residentBack), {
     path: ["residentFront"],
@@ -51,12 +89,13 @@ export type Employee = z.infer<typeof employeeSchema>;
 export type EmployeeField = keyof Employee;
 
 export const EMPTY_EMPLOYEE: Employee = {
-  job: "",
   name: "",
   residentFront: "",
   residentBack: "",
   address: "",
   phone: "",
+  bank: "",
+  account: "",
 };
 
 export const validateEmployee = (value: Employee) =>

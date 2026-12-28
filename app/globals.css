@@ -42,7 +42,7 @@ body {
   color: var(--foreground);
 }
 
-/* 달력 아이콘, 선택 목록 같은 브라우저 기본 부품도 라이트·다크를 따라가요 */
+/* 기기가 다크 모드여도 항상 흰 화면이에요. 달력 아이콘 같은 브라우저 기본 부품도 같아요 */
 html {
-  color-scheme: light dark;
+  color-scheme: only light;
 }

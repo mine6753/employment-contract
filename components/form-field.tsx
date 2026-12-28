@@ -33,18 +33,65 @@ export function Field(props: {
         </label>
       )}
       {children}
-      {error && (
-        <p id={`${id}-error`} className="mt-2 flex gap-1.5 font-medium">
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-status-error" />
-          {error}
-        </p>
-      )}
+      {error && <ErrorText id={id}>{error}</ErrorText>}
       {hint && (
         <div id={`${id}-hint`} className="mt-2 text-caption text-foreground/70">
           {hint}
         </div>
       )}
     </Wrapper>
+  );
+}
+
+export function ErrorText({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={`${id}-error`} className="mt-2 flex gap-1.5 font-medium text-status-error">
+      <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+      {children}
+    </p>
+  );
+}
+
+export const describedBy = (id: string, error?: string, hasHint?: boolean) =>
+  [error && `${id}-error`, hasHint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
+
+/** 버튼 모양으로 고르는 칸. radio 는 하나만, checkbox 는 여러 개를 골라요. */
+export function Choices(props: {
+  id: string;
+  type?: "radio" | "checkbox";
+  options: { value: string; label: string; note?: string | null }[];
+  selected: string[];
+  error?: string;
+  hasHint?: boolean;
+  /** 한 줄에 몇 개씩 놓을지 (grid-cols-*) */
+  className: string;
+  onSelect: (value: string) => void;
+}) {
+  const { id, type = "radio", options, selected, error, hasHint, className, onSelect } = props;
+  return (
+    <div className={`grid gap-2 ${className}`}>
+      {options.map(({ value, label, note }, i) => (
+        <label
+          key={value}
+          className={`cursor-pointer rounded-lg border py-3 outline-offset-2 has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-foreground ${
+            note ? "px-4" : "px-2 text-center"
+          } ${error ? "border-status-error" : "border-foreground/50"}`}
+        >
+          <input
+            type={type}
+            id={i === 0 ? id : undefined}
+            name={id}
+            value={value}
+            checked={selected.includes(value)}
+            onChange={() => onSelect(value)}
+            aria-describedby={describedBy(id, error, hasHint)}
+            className="sr-only"
+          />
+          <span className="block font-semibold">{label}</span>
+          {note && <span className="block text-caption">{note}</span>}
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -63,8 +110,7 @@ export function controlProps<K extends string>(props: {
     value,
     onChange: (e: { target: { value: string } }) => onChange(id, e.target.value),
     "aria-invalid": Boolean(error),
-    "aria-describedby":
-      [error && `${id}-error`, hasHint && `${id}-hint`].filter(Boolean).join(" ") || undefined,
+    "aria-describedby": describedBy(id, error, hasHint),
     className: `h-12 w-full rounded-lg border bg-background px-3 text-body ${FOCUS} ${
       error ? "border-status-error" : "border-foreground/50"
     }`,
